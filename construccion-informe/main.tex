@@ -1,0 +1,435 @@
+\documentclass[journal,onecolumn]{IEEEtran}
+
+
+\ifCLASSINFOpdf
+
+\else
+
+\fi
+
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+\usepackage{float}
+\usepackage{hyperref}
+\hyphenation{op-tical net-works semi-conduc-tor}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{green!50!black},
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{black},
+    showstringspaces=false,
+    tabsize=4
+}
+
+\begin{document}
+
+\title{Clasificación de Sentimientos a través de Machine Learning}
+
+
+\author{Jazmin Dajerly Moreno Galindo, Sebastian David Lizarazo Duarte\\
+Universidad Pedagógica y Tecnológica de Colombia \\
+Sogamoso, Colombia \\
+jazmin.moreno01@uptc.edu.co\\
+sebastian.lizarazo03@uptc.edu.co}
+
+
+\maketitle
+
+\begin{abstract}
+Este trabajo presenta el diseño e implementación de un sistema de clasificación de sentimientos aplicado a reseñas de productos Amazon. Se implementó un pipeline MLOps completo que incluye análisis exploratorio de datos (EDA), preprocesamiento de texto con vectorización TF-IDF, y comparación de tres algoritmos de aprendizaje automático: Árbol de Decisión, OneR y Regresión Logística. Los modelos fueron evaluados utilizando matriz de confusión y curvas ROC-AUC, determinando que la Regresión Logística ofrece el mejor rendimiento general con un AUC-ROC de 0.935, superando significativamente al Árbol de Decisión (0.789) y OneR (0.500). El proyecto sigue la metodología MLOps para garantizar reproducibilidad y escalabilidad del modelo.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Clasificación de Sentimientos, MLOps, TF-IDF, Árbol de Decisión, OneR, Regresión Logística, ROC-AUC, Matriz de Confusión
+\end{IEEEkeywords}
+
+\IEEEpeerreviewmaketitle
+
+
+
+\section{Introduction}
+
+La clasificación de sentimientos es una tarea fundamental en el procesamiento de lenguaje natural (NLP) que consiste en identificar la actitud emocional expresada en un texto. Con el crecimiento exponencial de las reseñas en línea, las empresas necesitan herramientas automatizadas para analizar la retroalimentación de sus clientes de manera eficiente \cite{kaggle_dataset}.
+
+Este proyecto aplica la metodología MLOps (Machine Learning Operations) para desarrollar un pipeline completo de clasificación de sentimientos utilizando tres algoritmos diferentes: Árbol de Decisión, OneR y Regresión Logística. El objetivo principal es comparar el rendimiento de estos algoritmos y determinar cuál ofrece mejores resultados para este problema específico.
+
+El dataset utilizado proviene de reseñas de productos Amazon descargado de Kaggle, conteniendo 17,340 registros distribuidos en tres clases: positive, neutral y negative \cite{kaggle_dataset}.
+
+Las principales contribuciones de este trabajo son:
+\begin{itemize}
+    \item Implementación de un pipeline MLOps completo y reproducible
+    \item Comparación sistemática de tres algoritmos de clasificación
+    \item Evaluación detallada usando matriz de confusión y curvas ROC-AUC
+    \item Identificación del mejor modelo para la clasificación de sentimientos
+\end{itemize}
+
+
+
+\section{Related Work}
+
+La clasificación de sentimientos ha sido ampliamente estudiada en la literatura. Los primeros enfoques utilizaban métodos basados en 
+lexicones y reglas \cite{tfidf}. Con el avance del aprendizaje automático, los métodos supervisados como Máquinas de Vectores de Soporte 
+y Regresión Logística se volvieron dominantes debido a su mejor rendimiento \cite{logistic}.
+
+Los Árboles de Decisión fueron propuestos por Breiman et al. en 1984 y son ampliamente utilizados por su 
+interpretabilidad \cite{decisiontree}. El algoritmo OneR, desarrollado por Holte en 1993, genera reglas simples basadas en un único atributo, 
+demostrando que incluso clasificadores simples pueden tener buen rendimiento \cite{oner}.
+
+En cuanto a la evaluación, la curva ROC (Receiver Operating Characteristic) y el AUC (Area Under the Curve) son métricas estándar 
+para evaluar el rendimiento de clasificadores binarios y multiclase \cite{rocauc}. La matriz de confusión proporciona una visión 
+detallada del rendimiento por clase \cite{confusionmatrix}.
+
+La metodología MLOps ha ganado atención reciente para abordar los desafíos de desplegar y mantener modelos de ML en producción \cite{mlops}.
+
+
+
+\section{Materials and Methods}
+
+\subsection{Dataset}
+
+El dataset consiste en 17,340 reseñas de productos Amazon con dos columnas:
+\begin{itemize}
+    \item \textbf{sentiments}: Etiqueta de sentimiento (positive, neutral, negative)
+    \item \textbf{cleaned\_review}: Texto de la reseña preprocesado
+\end{itemize}
+
+La distribución de clases es la siguiente:
+\begin{itemize}
+    \item Positive: 9,503 registros (54.8\%)
+    \item Neutral: 6,303 registros (36.4\%)
+    \item Negative: 1,534 registros (8.8\%)
+\end{itemize}
+
+\subsection{Metodología MLOps}
+
+Se aplicó la metodología MLOps adaptada con las siguientes fases:
+
+\begin{enumerate}
+    \item \textbf{Data Ingestion}: Carga del dataset desde CSV
+    \item \textbf{Preprocessing}: Limpieza de texto (minúsculas, eliminación de caracteres especiales)
+    \item \textbf{Feature Engineering}: Vectorización TF-IDF con máximo 3,000 features
+    \item \textbf{Model Training}: Entrenamiento de los tres modelos
+    \item \textbf{Evaluation}: Evaluación con métricas estándar
+    \item \textbf{Comparison}: Comparación y selección del mejor modelo
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        block/.style={rectangle, draw, fill=blue!10, rounded corners, minimum height=1.5cm, minimum width=2.5cm},
+        arrow/.style={->, thick, >=stealth}
+    ]
+        \node[block] (ingest) {Data Ingestion};
+        \node[block, right=1cm of ingest] (preprocess) {Preprocessing};
+        \node[block, right=1cm of preprocess] (features) {Feature Engineering};
+        \node[block, below=1cm of features] (train) {Model Training};
+        \node[block, left=1cm of train] (eval) {Evaluation};
+        \node[block, left=1cm of eval] (compare) {Comparison};
+
+        \draw[arrow] (ingest) -- (preprocess);
+        \draw[arrow] (preprocess) -- (features);
+        \draw[arrow] (features) -- (train);
+        \draw[arrow] (train) -- (eval);
+        \draw[arrow] (eval) -- (compare);
+    \end{tikzpicture}
+    \caption{Pipeline MLOps implementado}
+    \label{fig:pipeline}
+\end{figure}
+
+\subsection{Preprocesamiento de Texto}
+
+El preprocesamiento incluyó:
+\begin{itemize}
+    \item Conversión a minúsculas
+    \item Eliminación de URLs
+    \item Eliminación de caracteres especiales
+    \item Eliminación de espacios múltiples
+\end{itemize}
+
+\subsection{Feature Engineering: TF-IDF}
+
+Se utilizó la vectorización TF-IDF (Term Frequency-Inverse Document Frequency) para convertir el texto en vectores numéricos \cite{tfidf}. Los parámetros utilizados fueron:
+\begin{itemize}
+    \item max\_features: 3,000
+    \item min\_df: 2
+    \item max\_df: 0.95
+    \item ngram\_range: (1, 2)
+    \item stop\_words: english
+\end{itemize}
+
+\subsection{Algoritmos Implementados}
+
+\subsubsection{Árbol de Decisión}
+Los Árboles de Decisión construyen un modelo de predicción en forma de árbol, donde cada nodo interno representa una característica, cada rama representa una regla de decisión y cada hoja representa el resultado \cite{decisiontree}. Se utilizó con los siguientes parámetros:
+\begin{itemize}
+    \item max\_depth: 15
+    \item min\_samples\_split: 5
+    \item min\_samples\_leaf: 2
+    \item class\_weight: balanced
+\end{itemize}
+
+\subsubsection{OneR (One Rule)}
+El algoritmo OneR genera clasificadores basados en una única regla derivada del feature más predictivo. Es conocido por su simplicidad y velocidad, demostrando que reglas simples pueden ser sorprendentemente efectivas \cite{oner}.
+
+\subsubsection{Regresión Logística}
+La Regresión Logística es un modelo lineal para clasificación que estima la probabilidad de pertenencia a cada clase usando la función sigmoide \cite{logistic}. Se configuró como:
+\begin{itemize}
+    \item max\_iter: 1000
+    \item solver: lbfgs
+    \item class\_weight: balanced
+\end{itemize}
+
+Nota: Se eligió Regresión Logística en lugar de Regresión Lineal porque el problema es de CLASIFICACIÓN (tres clases discretas), no de regresión. La Regresión Lineal produce outputs continuos y no es apropiada para problemas de clasificación \cite{logistic}.
+
+\subsection{División de Datos}
+
+Los datos fueron divididos en:
+\begin{itemize}
+    \item Training: 80\% (13,856 registros)
+    \item Test: 20\% (3,465 registros)
+\end{itemize}
+
+Se utilizó stratificación para mantener la proporción de clases.
+
+
+
+\section{Result and Discussion}
+
+\subsection{Resultados del Análisis Exploratorio (EDA)}
+
+El análisis exploratorio reveló las siguientes características del dataset:
+
+\begin{itemize}
+    \item \textbf{Distribución de clases}: Desbalanceada, con positive como clase mayoritaria (54.8\%)
+    \item \textbf{Longitud de reseñas}: Las reseñas positivas tienden a ser más extensas
+    \item \textbf{Palabras características}:
+    \begin{itemize}
+        \item Positivas: love, great, good, best, easy
+        \item Negativas: broken, stopped, return, dead, worst
+        \item Neutrales: work, mouse, product, using
+    \end{itemize}
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{reports/figures/01_sentiment_distribution.png}
+    \caption{Distribución de Sentimientos en el Dataset}
+    \label{fig:sentiment_dist}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{reports/figures/05_wordclouds.png}
+    \caption{WordClouds por Sentimiento}
+    \label{fig:wordclouds}
+\end{figure}
+
+\subsection{Resultados de los Modelos}
+
+Los tres modelos fueron evaluados usando el conjunto de test (3,465 muestras). Los resultados se presentan a continuación.
+
+\subsubsection{Árbol de Decisión}
+
+El modelo de Árbol de Decisión obtuvo los siguientes resultados:
+
+\begin{itemize}
+    \item \textbf{Accuracy}: 0.711
+    \item \textbf{Precision (weighted)}: 0.737
+    \item \textbf{Recall (weighted)}: 0.711
+    \item \textbf{F1-Score (weighted)}: 0.715
+    \item \textbf{AUC-ROC}: 0.789
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{reports/figures/Decision_Tree_confusion_matrix.png}
+    \caption{Matriz de Confusión - Árbol de Decisión}
+    \label{fig:dt_cm}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{reports/figures/Decision_Tree_roc_curve.png}
+    \caption{Curva ROC - Árbol de Decisión}
+    \label{fig:dt_roc}
+\end{figure}
+
+\subsubsection{OneR}
+
+El algoritmo OneR obtuvo resultados significativamente menores:
+
+\begin{itemize}
+    \item \textbf{Accuracy}: 0.549
+    \item \textbf{Precision (weighted)}: 0.301
+    \item \textbf{Recall (weighted)}: 0.549
+    \item \textbf{F1-Score (weighted)}: 0.389
+    \item \textbf{AUC-ROC}: 0.500
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{reports/figures/OneR_confusion_matrix.png}
+    \caption{Matriz de Confusión - OneR}
+    \label{fig:oner_cm}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{reports/figures/OneR_roc_curve.png}
+    \caption{Curva ROC - OneR}
+    \label{fig:oner_roc}
+\end{figure}
+
+\subsubsection{Regresión Logística}
+
+La Regresión Logística obtuvo los mejores resultados:
+
+\begin{itemize}
+    \item \textbf{Accuracy}: 0.827
+    \item \textbf{Precision (weighted)}: 0.844
+    \item \textbf{Recall (weighted)}: 0.827
+    \item \textbf{F1-Score (weighted)}: 0.833
+    \item \textbf{AUC-ROC}: 0.935
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{reports/figures/Logistic_Regression_confusion_matrix.png}
+    \caption{Matriz de Confusión - Regresión Logística}
+    \label{fig:lr_cm}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{reports/figures/Logistic_Regression_roc_curve.png}
+    \caption{Curva ROC - Regresión Logística}
+    \label{fig:lr_roc}
+\end{figure}
+
+\subsection{Comparación de Modelos}
+
+\begin{table}[H]
+    \centering
+    \caption{Comparación de Métricas de los Tres Modelos}
+    \label{tab:comparison}
+    \begin{tabular}{|l|c|c|c|c|c|}
+    \hline
+    \textbf{Modelo} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{AUC-ROC} \\
+    \hline
+    Decision Tree & 0.711 & 0.737 & 0.711 & 0.715 & 0.789 \\
+    \hline
+    OneR & 0.549 & 0.301 & 0.549 & 0.389 & 0.500 \\
+    \hline
+    Logistic Regression & 0.827 & 0.844 & 0.827 & 0.833 & 0.935 \\
+    \hline
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{reports/figures/model_comparison.png}
+    \caption{Comparación Visual de los Modelos}
+    \label{fig:comparison}
+\end{figure}
+
+\subsection{Análisis de Resultados}
+
+\begin{enumerate}
+    \item \textbf{Regresión Logística es el mejor modelo}: Con un AUC-ROC de 0.935, supera significativamente a los otros dos modelos. Su capacidad para estimar probabilidades y su regularización inherente lo hacen ideal para este problema.
+
+    \item \textbf{Árbol de Decisión en segundo lugar}: Con AUC-ROC de 0.789, ofrece un buen compromiso entre rendimiento y interpretabilidad. Su profundidad máxima de 15 nodos captura patrones complejos.
+
+    \item \textbf{OneR tiene el rendimiento más bajo}: Su simplicidad (una sola regla) limita su capacidad para capturar la complejidad del lenguaje natural, resultando en un AUC-ROC de 0.500 (equivalente a azar).
+
+    \item \textbf{Desbalance de clases}: La clase 'negative' es la más difícil de clasificar correctamente en todos los modelos, probablemente debido a su menor representación en el dataset.
+\end{enumerate}
+
+
+
+\section{Conclusions}
+
+Este proyecto implementó exitosamente un pipeline MLOps completo para la clasificación de sentimientos en reseñas de Amazon, comparando tres algoritmos de aprendizaje automático.
+
+Los principales hallazgos son:
+
+\begin{enumerate}
+    \item \textbf{Regresión Logística es el mejor modelo} para este dataset, logrando un AUC-ROC de 0.935 y accuracy de 82.7\%.
+
+    \item \textbf{La vectorización TF-IDF} con bigramas captura efectivamente la información semántica de las reseñas.
+
+    \item \textbf{El desbalance de clases} afecta el rendimiento, especialmente para la clase 'negative'.
+
+    \item \textbf{OneR}, aunque simple y rápido, no es adecuado para problemas complejos de NLP.
+\end{enumerate}
+
+Las limitaciones del estudio incluyen:
+\begin{itemize}
+    \item El preprocesamiento de texto fue básico; técnicas más avanzadas (lematización, POS tagging) podrían mejorar los resultados
+    \item No se realizó optimización de hiperparámetros (hyperparameter tuning)
+    \item El dataset proviene de un dominio específico (productos Amazon), lo que limita la generalización
+\end{itemize}
+
+
+
+\section{Future Work}
+
+Para futuras investigaciones se propone:
+
+\begin{enumerate}
+    \item \textbf{Modelos más avanzados}: Probar BERT, GPT o modelos preentrenados específicos para español
+    \item \textbf{Hyperparameter tuning}: Utilizar GridSearchCV o Bayesian Optimization para optimizar los parámetros de cada modelo
+    \item \textbf{Aumento de datos}: Aplicar técnicas de data augmentation para la clase minoritaria
+    \item \textbf{Despliegue}: Implementar el modelo como API REST usando Flask o FastAPI
+    \item \textbf{Monitoreo}: Implementar dashboard para monitoreo del modelo en producción
+\end{enumerate}
+
+
+
+\appendices
+
+\section*{Código Fuente}
+
+El código completo del pipeline está organizado de la siguiente manera:
+
+\begin{lstlisting}
+taller-clasifiacion-sentimientos/
+├── main.py                    # Pipeline principal
+├── requirements.txt            # Dependencias
+├── data/
+│   ├── raw/                    # Dataset original
+│   └── processed/              # Datos preprocesados
+├── notebooks/
+│   └── EDA.ipynb               # Analisis exploratorio
+├── src/
+│   ├── data/
+│   │   └── preprocessing.py    # Preprocesamiento
+│   ├── features/
+│   │   └── feature_engineering.py  # TF-IDF
+│   ├── models/
+│   │   ├── decision_tree.py
+│   │   ├── OneR.py
+│   │   └── logistic_regression.py
+│   └── evaluation/
+│       └── evaluation.py       # Matriz confusion, ROC
+├── models/                    # Modelos guardados
+└── reports/
+    ├── figures/                # Graficos
+    └── metrics/                # Metricas CSV
+\end{lstlisting}
+
+
+
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+
+\end{document}
